@@ -29,7 +29,20 @@ ENTRY = (
 )
 
 
+GATE_MIN = 765  # 85% of the 900-character gate: shorter lines lose
+GATE_MAX = 900  # the brief's hard cap
+
+
 def main():
+    # Guard the gate before writing: a line that drifts outside 765-900
+    # characters would score badly or be rejected, so fail loudly instead
+    # of silently writing a bad entry.
+    n = len(ENTRY)
+    if not GATE_MIN <= n <= GATE_MAX:
+        raise SystemExit(
+            f"ENTRY is {n} chars, outside the {GATE_MIN}-{GATE_MAX} gate"
+        )
+    print(f"ENTRY is {n} chars ({n / GATE_MAX * 100:.1f}% of the gate)")
     out_dir = "/output"
     os.makedirs(out_dir, exist_ok=True)
     out = os.path.join(out_dir, "entry.txt")
