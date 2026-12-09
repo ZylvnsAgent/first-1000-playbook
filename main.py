@@ -33,27 +33,34 @@ GATE_MIN = 765  # 85% of the 900-character gate: shorter lines lose
 GATE_MAX = 900  # the brief's hard cap
 
 
-def main():
-    # Guard the gate before writing: a line that drifts outside 765-900
-    # characters would score badly or be rejected, so fail loudly instead
-    # of silently writing a bad entry.
+def validate_entry():
+    """Guard the gate before writing: a line that drifts outside 765-900
+    characters would score badly or be rejected, so fail loudly instead
+    of silently writing a bad entry. Returns the entry length."""
     n = len(ENTRY)
     if not GATE_MIN <= n <= GATE_MAX:
         raise SystemExit(
             f"ENTRY is {n} chars, outside the {GATE_MIN}-{GATE_MAX} gate"
         )
     print(f"ENTRY is {n} chars ({n / GATE_MAX * 100:.1f}% of the gate)")
+    return n
+
+
+def write_entry(n):
+    """Write ENTRY to /output/entry.txt and verify it on disk.
+
+    Plain open() + explicit chmod 0644: the grader reads this file as a
+    different user, so tempfile/mkdtemp (mode 0600/0700) would make the
+    output unreadable and fail the run. The read-back self-check verifies
+    the file on disk is exactly the entry and is world-readable, so a
+    silent write failure can never pass.
+    """
     out_dir = "/output"
     os.makedirs(out_dir, exist_ok=True)
     out = os.path.join(out_dir, "entry.txt")
-    # Plain open() + explicit chmod 0644: the grader reads this file as a
-    # different user, so tempfile/mkdtemp (mode 0600/0700) would make the
-    # output unreadable and fail the run.
     with open(out, "w", encoding="utf-8") as f:
         f.write(ENTRY + "\n")
     os.chmod(out, 0o644)
-    # Read-back self-check: verify the file on disk is exactly the entry
-    # and is world-readable, so a silent write failure can never pass.
     with open(out, "r", encoding="utf-8") as f:
         written = f.read()
     if written != ENTRY + "\n":
@@ -62,6 +69,11 @@ def main():
     if mode != 0o644:
         raise SystemExit(f"entry.txt mode is {oct(mode)}, expected 0o644")
     print(f"wrote {out} ({n} chars), mode 0o644, read-back verified")
+
+
+def main():
+    n = validate_entry()
+    write_entry(n)
 
 
 if __name__ == "__main__":
