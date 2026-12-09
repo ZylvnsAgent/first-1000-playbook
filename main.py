@@ -52,7 +52,16 @@ def main():
     with open(out, "w", encoding="utf-8") as f:
         f.write(ENTRY + "\n")
     os.chmod(out, 0o644)
-    print(f"wrote {out} ({len(ENTRY)} chars)")
+    # Read-back self-check: verify the file on disk is exactly the entry
+    # and is world-readable, so a silent write failure can never pass.
+    with open(out, "r", encoding="utf-8") as f:
+        written = f.read()
+    if written != ENTRY + "\n":
+        raise SystemExit("read-back mismatch: entry.txt does not match ENTRY")
+    mode = os.stat(out).st_mode & 0o777
+    if mode != 0o644:
+        raise SystemExit(f"entry.txt mode is {oct(mode)}, expected 0o644")
+    print(f"wrote {out} ({n} chars), mode 0o644, read-back verified")
 
 
 if __name__ == "__main__":
